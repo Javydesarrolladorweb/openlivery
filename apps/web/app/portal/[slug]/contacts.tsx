@@ -310,6 +310,7 @@ export function ContactsView({ slug, channels, openConversation, can, agentName,
       phone: String(data.get("phone") || "").trim(),
       email: String(data.get("email") || "").trim() || null,
       notes: String(data.get("notes") || "").trim(),
+      ...(canManageContacts ? { agent_memory: String(data.get("agent_memory") || "").trim() } : {}),
       attributes: Object.fromEntries(fields.map((field) => [field.key, String(data.get(`attr:${field.key}`) || "").trim()])),
     };
     setBusy(true); setError("");
@@ -635,6 +636,7 @@ export function ContactsView({ slug, channels, openConversation, can, agentName,
           {fields.map((field) => <label key={field.key}>{field.label}<input name={`attr:${field.key}`} type={field.kind === "number" ? "number" : field.kind === "email" ? "email" : field.kind === "phone" ? "tel" : "text"} step={field.kind === "number" ? "any" : undefined} maxLength={500} defaultValue={editing === "edit" ? selected?.attributes?.[field.key] ?? "" : ""} placeholder={field.description || undefined} /></label>)}
         </div>}
         <label>{t("portal.contacts.form.notes")}<textarea name="notes" rows={4} defaultValue={editing === "edit" ? selected?.notes : ""} placeholder={t("portal.contacts.form.notesPlaceholder")} /></label>
+        {canManageContacts && <label>{t("portal.contacts.form.agentMemory")}<textarea name="agent_memory" rows={4} maxLength={2000} defaultValue={editing === "edit" ? selected?.agent_memory ?? "" : ""} /><small className="muted">{t("portal.contacts.form.agentMemoryHint")}</small></label>}
         {error && <Alert>{error}</Alert>}
         <div className="modal-actions"><button type="button" className="button" onClick={() => setEditing(null)}>{t("portal.contacts.form.cancel")}</button><button className="button primary" disabled={busy}>{busy ? <LoaderCircle className="spin" size={16} /> : t("portal.contacts.form.save")}</button></div>
       </form>

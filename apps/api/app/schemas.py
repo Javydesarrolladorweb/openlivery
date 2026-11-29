@@ -934,6 +934,7 @@ class ContactCreate(BaseModel):
     phone: str = Field(min_length=7, max_length=40)
     email: EmailStr | None = None
     notes: str = Field(default="", max_length=5000)
+    agent_memory: str = Field(default="", max_length=2000)
     # Custom field values by key; only keys the client defined are kept.
     attributes: dict[str, str] = Field(default_factory=dict)
 
@@ -943,6 +944,7 @@ class ContactUpdate(BaseModel):
     phone: str | None = Field(default=None, min_length=7, max_length=40)
     email: EmailStr | None = None
     notes: str | None = Field(default=None, max_length=5000)
+    agent_memory: str | None = Field(default=None, max_length=2000)
     # The whole set at once; an empty value drops the key.
     attributes: dict[str, str] | None = None
 
@@ -1089,6 +1091,7 @@ class ContactOut(BaseModel):
     phone: str | None = None
     email: str | None = None
     notes: str = ""
+    agent_memory: str = ""
     attributes: dict[str, str] = Field(default_factory=dict)
     tags: list[ContactTagOut] = Field(default_factory=list)
     created_at: datetime

@@ -700,6 +700,8 @@ class Contact(Base):
     phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     notes: Mapped[str] = mapped_column(Text, default="")
+    # Explicit, operator-curated context for the AI; separate from private team notes.
+    agent_memory: Mapped[str] = mapped_column(Text, default="", server_default="")
     # Values of the client's custom contact fields, keyed by field key. The
     # built-in details (name, phone, email) stay in their own columns.
     attributes: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
