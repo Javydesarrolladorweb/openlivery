@@ -2953,3 +2953,15 @@ textarea[data-overflow="true"]::-webkit-scrollbar-thumb { border-radius: 8px; ba
   .media-form > .button span { max-width: none; }
   .media-edit { grid-template-columns: 1fr; }
 }
+
+
+/* Contact sales pipeline: horizontally scrollable on narrow screens. */
+.sales-board-toolbar { display: flex; justify-content: flex-end; padding: 8px 12px; }
+.sales-board-view { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow: auto; padding: 12px; }
+.sales-board-view .inbox-search { max-width: 420px; }
+.sales-board-columns { display: grid; grid-template-columns: repeat(6, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; align-items: start; padding-bottom: 8px; }
+.sales-board-column { border: 1px solid var(--border, currentColor); border-radius: 12px; min-height: 180px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sales-board-column h3 { display: flex; justify-content: space-between; align-items: center; margin: 0; font-size: 14px; }
+.sales-board-contact { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--border, currentColor); border-radius: 8px; min-width: 0; overflow-wrap: anywhere; }
+.sales-board-contact .button { justify-content: flex-start; white-space: normal; text-align: start; }
+.sales-board-contact select { width: 100%; min-width: 0; }
