@@ -938,11 +938,15 @@ class ContactCreate(BaseModel):
     attributes: dict[str, str] = Field(default_factory=dict)
 
 
+ContactSalesStage = Literal["new", "contacted", "qualified", "proposal", "won", "lost"]
+
+
 class ContactUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=180)
     phone: str | None = Field(default=None, min_length=7, max_length=40)
     email: EmailStr | None = None
     notes: str | None = Field(default=None, max_length=5000)
+    sales_stage: ContactSalesStage | None = None
     # The whole set at once; an empty value drops the key.
     attributes: dict[str, str] | None = None
 
@@ -1089,6 +1093,7 @@ class ContactOut(BaseModel):
     phone: str | None = None
     email: str | None = None
     notes: str = ""
+    sales_stage: ContactSalesStage = "new"
     attributes: dict[str, str] = Field(default_factory=dict)
     tags: list[ContactTagOut] = Field(default_factory=list)
     created_at: datetime
