@@ -383,9 +383,23 @@ export function ContactsView({ slug, channels, openConversation, can, agentName,
       {loading ? <LoaderCircle className="spin" size={16} /> : <div className="sales-board-columns">
         {SALES_STAGES.map((stage) => {
           const rows = items.filter((contact) => (contact.sales_stage ?? "new") === stage);
-          return <section key={stage} className="sales-board-column"><h3>{t(`portal.contacts.pipeline.${stage}`)} <span className="muted">{rows.length}</span></h3>
+          return <section key={stage} className="sales-board-column" onDragOver={(e) => {
+            if (canManageContacts && !busy && e.dataTransfer.types.includes("application/x-openlivery-contact")) {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
+            }
+          }} onDrop={(e) => {
+            e.preventDefault();
+            if (!canManageContacts || busy) return;
+            const contact = items.find((row) => row.id === e.dataTransfer.getData("application/x-openlivery-contact"));
+            if (contact) void moveContact(contact, stage);
+          }}><h3>{t(`portal.contacts.pipeline.${stage}`)} <span className="muted">{rows.length}</span></h3>
             {!rows.length && <p className="muted">{t("portal.contacts.pipeline.empty")}</p>}
-            {rows.map((contact) => <article key={contact.id} className="sales-board-contact">
+            {rows.map((contact) => <article key={contact.id} className="sales-board-contact" draggable={canManageContacts && !busy} onDragStart={(e) => {
+              if (!canManageContacts || busy) { e.preventDefault(); return; }
+              e.dataTransfer.setData("application/x-openlivery-contact", contact.id);
+              e.dataTransfer.effectAllowed = "move";
+            }}>
               <button type="button" className="button" onClick={() => { setBoard(false); void choose(contact).catch((err) => setError(messageFrom(err))); }}>{nameOf(contact)}</button>
               <small className="muted">{phoneLabel(contact.phone)}</small>
               {canManageContacts && <select aria-label={`${t("portal.contacts.pipeline.stage")}: ${nameOf(contact)}`} value={stage} disabled={busy} onChange={(e) => void moveContact(contact, e.target.value as ContactSalesStage)}>{SALES_STAGES.map((option) => <option key={option} value={option}>{t(`portal.contacts.pipeline.${option}`)}</option>)}</select>}
