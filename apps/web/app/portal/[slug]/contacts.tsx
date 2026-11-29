@@ -19,11 +19,12 @@ import { api, ApiError, apiUrl, apiWithHeaders, messageFrom } from "@/lib/api";
 import { formatTime, formatWhen } from "@/lib/datetime";
 import { useLanguage, useT, type I18nKey } from "@/lib/i18n";
 import { tagStyle } from "@/lib/tags";
-import type { Attachment, Contact, ContactImportResult, ContactTag, Conversation, PortalChannel, TemplateSend, ContactField } from "@/types";
+import type { Attachment, Contact, ContactImportResult, ContactTag, Conversation, PortalChannel, TemplateSend, ContactField, ContactSalesStage } from "@/types";
 import type { ContactValues } from "@/lib/contact-variables";
 
 const LIMIT = 50;
 const HISTORY_LIMIT = 20;
+const SALES_STAGES: ContactSalesStage[] = ["new", "contacted", "qualified", "proposal", "won", "lost"];
 
 // Machine reasons the API returns for rejected rows, mapped to copy.
 const IMPORT_REASONS: Record<string, I18nKey> = {
@@ -44,6 +45,7 @@ export function ContactsView({ slug, channels, openConversation, can, agentName,
   const toast = useToast();
   const { lang } = useLanguage();
   const [items, setItems] = useState<Contact[]>([]);
+  const [board, setBoard] = useState(false);
   const [selected, setSelected] = useState<Contact | null>(null);
   const [history, setHistory] = useState<Conversation[]>([]);
   const [historyTotal, setHistoryTotal] = useState<number | null>(null);
@@ -363,7 +365,37 @@ export function ContactsView({ slug, channels, openConversation, can, agentName,
     } catch (err) { setError(messageFrom(err)); } finally { setBusy(false); }
   }
 
+  async function moveContact(contact: Contact, stage: ContactSalesStage) {
+    if (!canManageContacts || busy || stage === (contact.sales_stage ?? "new")) return;
+    setBusy(true); setError("");
+    try {
+      const updated = await api<Contact>(`/portal/${slug}/contacts/${contact.id}`, { method: "PATCH", body: JSON.stringify({ sales_stage: stage }) });
+      setItems((rows) => rows.map((row) => row.id === updated.id ? updated : row));
+      setSelected((row) => row?.id === updated.id ? updated : row);
+    } catch (err) { setError(messageFrom(err)); } finally { setBusy(false); }
+  }
+
   return <>
+    <div className="sales-board-toolbar"><button type="button" className="button small" aria-pressed={board} onClick={() => { setBoard(!board); setTagFilter(null); }}>{t(board ? "portal.contacts.pipeline.list" : "portal.contacts.pipeline.board")}</button></div>
+    {board ? <section className="sales-board-view">
+      <div className="inbox-search"><Search size={16} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("portal.contacts.searchPlaceholder")} /></div>
+      {error && <Alert>{error}</Alert>}
+      {loading ? <LoaderCircle className="spin" size={16} /> : <div className="sales-board-columns">
+        {SALES_STAGES.map((stage) => {
+          const rows = items.filter((contact) => (contact.sales_stage ?? "new") === stage);
+          return <section key={stage} className="sales-board-column"><h3>{t(`portal.contacts.pipeline.${stage}`)} <span className="muted">{rows.length}</span></h3>
+            {!rows.length && <p className="muted">{t("portal.contacts.pipeline.empty")}</p>}
+            {rows.map((contact) => <article key={contact.id} className="sales-board-contact">
+              <button type="button" className="button" onClick={() => { setBoard(false); void choose(contact).catch((err) => setError(messageFrom(err))); }}>{nameOf(contact)}</button>
+              <small className="muted">{phoneLabel(contact.phone)}</small>
+              {canManageContacts && <select aria-label={`${t("portal.contacts.pipeline.stage")}: ${nameOf(contact)}`} value={stage} disabled={busy} onChange={(e) => void moveContact(contact, e.target.value as ContactSalesStage)}>{SALES_STAGES.map((option) => <option key={option} value={option}>{t(`portal.contacts.pipeline.${option}`)}</option>)}</select>}
+            </article>)}
+          </section>;
+        })}
+      </div>}
+      {!loading && <p className="muted">{t("portal.contacts.pipeline.loaded", { shown: items.length, total: total ?? items.length })}</p>}
+      {hasMore && <button type="button" className="button" disabled={loading || loadingMore} onClick={() => void loadMore()}>{t("portal.contacts.pipeline.more")}</button>}
+    </section> : <>
     {/* On a phone the list and the contact take turns on screen (.has-detail
         rules in the stylesheet); a desktop shows both and ignores it. */}
     <div className={`portal-contacts${selected ? " has-detail" : ""}`}>
@@ -516,6 +548,7 @@ export function ContactsView({ slug, channels, openConversation, can, agentName,
         </> : <EmptyState icon={<UserRound />} title={t("portal.contacts.selectTitle")} description={t("portal.contacts.selectDescription")} />}
       </section>
     </div>
+    </>}
     <TemplatePicker base={`/portal/${slug}`} open={starting?.channel === "whatsapp_cloud" && Boolean(selected)} title={t("portal.contacts.startTitle", { name: selected ? nameOf(selected) : "" })} contactValues={selected ? { contact_name: selected.name || "", contact_phone: selected.phone || "", contact_email: selected.email || "", agent_name: agentName } as ContactValues : undefined} onClose={() => setStarting(null)} onSend={startWithTemplate} />
     <Modal open={starting?.channel === "whatsapp" && Boolean(selected)} title={t("portal.contacts.startQrTitle", { name: selected ? nameOf(selected) : "" })} description={t("portal.contacts.startQrDescription")} onClose={() => setStarting(null)}>
       <form className="modal-form" onSubmit={startWithText}>
