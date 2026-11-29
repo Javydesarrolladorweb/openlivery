@@ -455,12 +455,15 @@ export type ContactTag = {
   route_assignee_name?: string | null;
 };
 
+export type ContactSalesStage = "new" | "contacted" | "qualified" | "proposal" | "won" | "lost";
+
 export type Contact = {
   id: string;
   name: string;
   phone: string | null;
   email: string | null;
   notes: string;
+  sales_stage?: ContactSalesStage;
   // Values of the client's custom contact fields, by key.
   attributes?: Record<string, string>;
   tags?: ContactTag[];
