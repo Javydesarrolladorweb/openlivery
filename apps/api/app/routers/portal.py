@@ -802,6 +802,7 @@ def _contact_out(contact: Contact, stats) -> ContactOut:
         phone=contact.phone,
         email=contact.email,
         notes=contact.notes,
+        agent_memory=contact.agent_memory,
         attributes={key: str(value) for key, value in (contact.attributes or {}).items()},
         created_at=contact.created_at,
         updated_at=contact.updated_at,
@@ -882,8 +883,11 @@ def portal_contacts(
 
 @router.post("/{slug}/contacts", response_model=ContactOut, status_code=status.HTTP_201_CREATED)
 def portal_create_contact(
-    slug: str, payload: ContactCreate, client: Client = Depends(_portal_client), db: Session = Depends(get_db)
+    slug: str, payload: ContactCreate, client: Client = Depends(_portal_client), db: Session = Depends(get_db),
+    user: PortalUser | None = Depends(_portal_user),
 ):
+    if payload.agent_memory and (not user or not has_permission(user.role, CONTACTS_MANAGE)):
+        raise HTTPException(status_code=403, detail="Your role cannot edit agent memory")
     phone = normalize_phone(payload.phone)
     if not phone:
         raise HTTPException(status_code=422, detail="Enter a phone number with its country code")
@@ -894,6 +898,7 @@ def portal_create_contact(
         phone=phone,
         email=(payload.email or None),
         notes=payload.notes.strip(),
+        agent_memory=payload.agent_memory.strip(),
         attributes=_clean_attributes(db, client, payload.attributes),
     )
     db.add(contact)
@@ -1172,8 +1177,11 @@ def portal_update_contact(
     payload: ContactUpdate,
     client: Client = Depends(_portal_client),
     db: Session = Depends(get_db),
+    user: PortalUser | None = Depends(_portal_user),
 ):
     contact = _portal_contact(db, client, contact_id)
+    if payload.agent_memory is not None and (not user or not has_permission(user.role, CONTACTS_MANAGE)):
+        raise HTTPException(status_code=403, detail="Your role cannot edit agent memory")
     if payload.phone is not None:
         phone = normalize_phone(payload.phone)
         if not phone:
@@ -1186,6 +1194,8 @@ def portal_update_contact(
         contact.email = payload.email or None
     if payload.notes is not None:
         contact.notes = payload.notes.strip()
+    if payload.agent_memory is not None:
+        contact.agent_memory = payload.agent_memory.strip()
     if payload.attributes is not None:
         contact.attributes = _clean_attributes(db, client, payload.attributes)
     contact.updated_at = now_utc()
