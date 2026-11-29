@@ -802,6 +802,7 @@ def _contact_out(contact: Contact, stats) -> ContactOut:
         phone=contact.phone,
         email=contact.email,
         notes=contact.notes,
+        sales_stage=contact.sales_stage,
         attributes={key: str(value) for key, value in (contact.attributes or {}).items()},
         created_at=contact.created_at,
         updated_at=contact.updated_at,
@@ -1172,8 +1173,11 @@ def portal_update_contact(
     payload: ContactUpdate,
     client: Client = Depends(_portal_client),
     db: Session = Depends(get_db),
+    user: PortalUser | None = Depends(_portal_user),
 ):
     contact = _portal_contact(db, client, contact_id)
+    if payload.sales_stage is not None and (not user or not has_permission(user.role, CONTACTS_MANAGE)):
+        raise HTTPException(status_code=403, detail="Your role cannot change sales stages")
     if payload.phone is not None:
         phone = normalize_phone(payload.phone)
         if not phone:
@@ -1186,6 +1190,8 @@ def portal_update_contact(
         contact.email = payload.email or None
     if payload.notes is not None:
         contact.notes = payload.notes.strip()
+    if payload.sales_stage is not None:
+        contact.sales_stage = payload.sales_stage
     if payload.attributes is not None:
         contact.attributes = _clean_attributes(db, client, payload.attributes)
     contact.updated_at = now_utc()
