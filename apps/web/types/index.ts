@@ -461,6 +461,7 @@ export type Contact = {
   phone: string | null;
   email: string | null;
   notes: string;
+  agent_memory?: string;
   // Values of the client's custom contact fields, by key.
   attributes?: Record<string, string>;
   tags?: ContactTag[];
